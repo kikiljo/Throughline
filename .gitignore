@@ -1,5 +1,14 @@
 /*
 !/.gitignore
+!/LICENSE
 !/README.md
+!/package.json
+!/openclaw.plugin.json
+!/index.mjs
+!/index.test.mjs
+!/assembly.mjs
+!/assembly.test.mjs
+!/working-memory.mjs
+!/working-memory.test.mjs
 !/state.mjs
 !/state.test.mjs

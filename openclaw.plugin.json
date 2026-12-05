@@ -1,0 +1,22 @@
+{
+  "id": "throughline",
+  "name": "Throughline · 一线相续",
+  "description": "Keep long-running work continuous with fading fragments and cued recall. 让旧片段渐退，在需要时循线回想，延续长任务的上下文。",
+  "version": "0.1.0",
+  "kind": "context-engine",
+  "contextEngineIds": ["throughline"],
+  "contracts": { "tools": ["throughline_recall"] },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "privateSessions": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "default": [], "description": "Exact session keys to enable / 启用的完整会话键" },
+      "clock": { "type": "string", "enum": ["tokens", "time"], "default": "tokens", "description": "Decay by generated tokens or elapsed hours / 按新生成的 token 或经过的小时数遗忘" },
+      "tokenInterval": { "type": "integer", "minimum": 1, "maximum": 100000000, "default": 4096, "description": "Generated tokens per decay step / 每个遗忘步长的新生成 token 数" },
+      "halfLife": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000, "default": 8, "description": "Base half-life in decay steps / 基础半衰期，以遗忘步长计" },
+      "historyBudget": { "type": "integer", "minimum": 1, "default": 16384, "description": "Maximum estimated history tokens / 历史上下文的估算 token 上限" },
+      "maxEntries": { "type": "integer", "minimum": 1, "maximum": 4096, "default": 256, "description": "Maximum retained fragments / 最多保留的片段数" },
+      "maxStateBytes": { "type": "integer", "minimum": 512, "maximum": 67108864, "default": 1048576, "description": "Working fragment byte budget / 工作片段的字节预算" }
+    }
+  }
+}
