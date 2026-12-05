@@ -15,6 +15,7 @@
 !/index.test.mjs
 !/assembly.mjs
 !/assembly.test.mjs
+!/bench-decay.mjs
 !/working-memory.mjs
 !/working-memory.test.mjs
 !/state.mjs

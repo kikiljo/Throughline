@@ -11,11 +11,14 @@ const bounded = (value, fallback, min, max) => Number.isSafeInteger(value)
   ? Math.min(max, Math.max(min, value)) : fallback;
 
 function options(opts) {
+  const clock = opts.clock === 'time' ? 'time' : 'tokens';
+  const defaultHalfLife = clock === 'time' ? 8 : 0.75;
   return {
-    clock: opts.clock === 'time' ? 'time' : 'tokens',
+    clock,
     now: Number.isFinite(opts.now) ? opts.now : Date.now(),
     tokenInterval: bounded(opts.tokenInterval, 4096, 1, 100000000),
-    halfLife: Number.isFinite(opts.halfLife) && opts.halfLife > 0 ? Math.min(10000, opts.halfLife) : 8,
+    halfLife: Number.isFinite(opts.halfLife) && opts.halfLife > 0
+      ? Math.min(10000, opts.halfLife) : defaultHalfLife,
     maxEntries: bounded(opts.maxEntries, 256, 1, 4096),
     maxStateBytes: bounded(opts.maxStateBytes, 1048576, 512, 64 * 1048576),
     limit: bounded(opts.limit, 3, 0, 4096),

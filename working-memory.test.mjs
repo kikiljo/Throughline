@@ -137,6 +137,38 @@ test('time mode decays by completed hours without output; a backwards clock neve
   assert.deepEqual(recentFragments(dir, timed), preview);
 });
 
+test('existing token snapshots adopt faster decay and preserve 4096-token epochs and eight-hour time decay', t => {
+  const dir = local(t);
+  const tokens = dir('tokens');
+  const timed = dir('time');
+  const seed = { turnId: 'legacy-source', messages: [user(
+    'apples pears plums peaches figs dates grapes lemons limes melons oranges cherries berries mangos kiwis bananas',
+  )] };
+  const legacy = { tokenInterval: 4096, halfLife: 8 };
+  recordTurn(tokens, seed, legacy);
+  recordTurn(tokens, { turnId: 'before-upgrade', messages: [assistant(8192)] }, legacy);
+  const oldView = recentFragments(tokens, { halfLife: 8 });
+  // These words survived two epochs with the original v1 defaults and this turn ID.
+  const oldWords = 'plums figs dates grapes lemons limes melons oranges berries mangos kiwis bananas'.split(' ');
+  assert.deepEqual(oldView[0].text.match(/[a-z]+/g), oldWords);
+
+  const newView = recentFragments(tokens);
+  const surviving = newView[0].text.match(/[a-z]+/g);
+  assert.ok(surviving.length < oldWords.length);
+  assert.deepEqual(surviving, oldWords.filter(word => surviving.includes(word)));
+  assert.deepEqual(recentFragments(tokens), newView);
+  const nearBoundary = { turnId: 'after-upgrade', messages: [assistant(4095)] };
+  assert.equal(recordTurn(tokens, nearBoundary).step, 2);
+  assert.equal(recordTurn(tokens, nearBoundary).recorded, false);
+  assert.deepEqual(recentFragments(tokens, { halfLife: 8 }), newView);
+  assert.equal(recordTurn(tokens, { turnId: 'next-epoch', messages: [assistant(1)] }).step, 3);
+
+  recordTurn(timed, seed, { clock: 'time', now: 0 });
+  assert.deepEqual(recentFragments(timed, { clock: 'time', now: 2 * 3600000 }), oldView);
+  const afterEightHours = recentFragments(timed, { clock: 'time', now: 8 * 3600000 });
+  assert.deepEqual(afterEightHours[0].text.match(/[a-z]+/g), ['dates', 'limes', 'berries', 'kiwis']);
+});
+
 test('snapshot fits its byte and row caps; an evicted old turn still has a durable receipt', t => {
   const dir = local(t)('s');
   const small = { ...opts, maxEntries: 2, maxStateBytes: 1500 };

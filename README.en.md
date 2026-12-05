@@ -54,9 +54,9 @@ A summary might record “we chose B” and leave out why the team ruled out A. 
 
 Ebbinghaus studied memory by measuring the time he saved when relearning the same syllables. Throughline borrows the intuition that even an incomplete trace can help the next time the material matters. For work in progress, Throughline gives priority to the exact wording of up to four recent turns as the budget permits, preserving the current task’s phrasing and constraints. [Ebbinghaus’s original experiment, Chapter VII](https://psychclassics.yorku.ca/Ebbinghaus/memory7.htm) · [Murre & Dros, *Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120644)
 
-![Local token retention across 120 positions from newest to oldest. A smooth line connects Ebbinghaus’s seven observations, with relearning savings of 58.2% after about 20 minutes and 21.1% after 31 days.](assets/forgetting-comparison.png)
+![Local token retention across 120 positions from newest to oldest. The right panel shows the first 7 days. Observed relearning savings fell from 58.2% at about 20 minutes to 25.4% on day 6. Open circles mark interpolated values at 6-hour intervals.](assets/forgetting-comparison.png)
 
-All 20 newest tokens survive in the animation’s final frame. The 120 bars on the left run from newest to oldest. Each shows local retention across that position and up to 15 neighbors on each side, with weights falling linearly with distance. At the edges, only available positions count. On the right, Ebbinghaus’s seven measurements of relearning savings range from 58.2% after about 20 minutes to 21.1% after 31 days. The smooth curve connects them on a logarithmic time axis.
+All 20 newest tokens survive in the animation’s final frame. The 120 bars on the left run from newest to oldest. Each shows local retention across that position and up to 15 neighbors on each side, with weights falling linearly with distance. At the edges, only available positions count. The right panel shows the first 7 days on a linear time axis. The smooth curve interpolates between Ebbinghaus’s seven observations. Six fall within the first week and appear as filled dots. Open circles mark 6-hour intervals along the curve. Where an interval coincides with an observation, the filled dot takes precedence.
 
 **What advances forgetting?** The default clock counts newly generated model output tokens. An idle night leaves it still. A busy turn with several tool calls can cross several decay steps. The engine uses provider-reported output usage when available and estimates from generated content otherwise. User input, replayed history, and recalled tool results add no ticks. Elapsed hours are also available as a clock.
 
@@ -66,12 +66,27 @@ Settings under `plugins.entries.throughline.config`
 | --- | --- | --- |
 | `clock` | `"tokens"` | Use `tokens` for generated output or `time` for elapsed hours. |
 | `tokenInterval` | `4096` | New output tokens per decay step in token mode. |
-| `halfLife` | `8` | Base half-life in decay steps. |
+| `halfLife` | `0.75` in token mode, `8` in time mode | Base half-life of a segment before reinforcement by the recall tool, in decay steps. |
 | `historyBudget` | `16384` | Target ceiling for assembled history, in estimated tokens. |
 | `maxEntries` | `256` | Maximum hot entries retained per session. |
 | `maxStateBytes` | `1048576` | Byte limit for the working-memory snapshot. |
 
-With the defaults, the base half-life of a memory that has never been explicitly looked up is 32,768 newly generated tokens (4,096 × 8). A half-life describes segment survival probability. An individual word can disappear sooner.
+In token mode, decay happens once per 4,096 generated tokens. The default half-life is 3,072 output tokens (0.75 steps), so an unreinforced segment has about a 40% chance of surviving its first decay step. Time mode still defaults to eight hours. Existing snapshots apply the selected rate to their surviving segments. Set `"halfLife": 8` to keep the previous token-mode rate.
+
+### Sizing the history budget for surviving fragments
+
+To choose a starting rate, we measured **how often all surviving excerpts fit alongside the last four verbatim turns**. Each synthetic turn contains one user message and one assistant reply. The history budget is 16,384 estimated tokens. Here `r` is the volume of incoming visible text per reported output token, estimating text tokens as UTF-8 bytes divided by two. After 192 warm-up turns, each request’s quotes are compared with every eligible stored fragment by source ID and exact text. A request counts as clipped if even one fragment is omitted or shortened further.
+
+| Half-life in output tokens | Output tokens per turn | r | Requests clipped |
+| ---: | ---: | ---: | ---: |
+| 32,768 (previous default) | 512 | ≈1 | 64 / 64 |
+| About 7,000 | 512 | ≈1 | 64 / 64 |
+| 3,072 (new default) | 512 | ≈1 | 0 / 64 |
+| 3,072 (new default) | 512 | ≈2 | 64 / 64 |
+
+With the new default and `r ≈ 1`, the last four turns used about 2,400 estimated tokens. History including every surviving excerpt peaked at 15,455. No snapshot cap evicted a fragment during the observation period. Run `node bench-decay.mjs` from a source checkout to reproduce the synthetic baseline. Real workloads vary with the model, input lengths and tool use.
+
+For your own workload, reserve space for verbatim turns, tool results and quote metadata. If `B` is the remaining text budget, a continuous-decay starting point under steady intake and no reinforcement is `H ≈ ln(2) × B / r`. With discrete steps of size `Δ`, the approximate raw-text peak just before decay is `r × Δ / (1 − 2^(−Δ/H))`. Short turns add more source records, and each `[…]` gap also costs tokens. Check both whether whole excerpts fit and whether the cues needed for the task survive. Hard limits still apply under pressure. Even a run with zero clipping can change the quoted prefix at a decay step. Cache hit rates require separate measurements from the provider.
 
 ## When can a session avoid auto-compaction?
 
