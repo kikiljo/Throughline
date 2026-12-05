@@ -54,9 +54,11 @@ openclaw plugins inspect throughline --runtime --json
 
 艾宾浩斯用重学同一组音节时省下的时间来观察记忆。受这个实验启发，Throughline 给较早的对话留下一些线索，供模型下次需要时接上原意。对正在进行的工作，Throughline 优先带入最近几轮的原文，预算允许时最多四轮，以保留当前任务的措辞和约束。[艾宾浩斯原始实验，第七章](https://psychclassics.yorku.ca/Ebbinghaus/memory7.htm) · [Murre 与 Dros 的复现实验](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120644)
 
-![120 根细柱从新到旧显示局部 token 留存率。右图展示前 7 天，重学节省率从约 20 分钟时实测的 58.2% 降至第 6 天实测的 25.4%。空心点标出每 6 小时的插值。](assets/forgetting-comparison.png)
+![120 根细柱从新到旧显示局部 token 留存率。右图的圆点表示艾宾浩斯从约 20 分钟到第 6 天的六个实测均值，菱形表示 Finkenbinder 从半小时到第 3 天的十一个实测均值。](assets/forgetting-comparison.png)
 
-左图取自动画末帧，最新的 20 个 token 全部保留。120 根柱从新到旧排列，柱高取该位置与两侧各最多 15 个 token 的加权留存率。权重随距离线性递减，两端只计入实际存在的位置。右图横轴按天等距排列，只展示前 7 天。曲线由艾宾浩斯的七次实测值平滑插值得到，其中六次落在这一周内，以实心点标出。空心点每隔 6 小时标一次插值，与实测重合时只显示实心点。
+左图取自动画末帧，最新的 20 个 token 全部保留。120 根柱从新到旧排列，柱高取该位置与两侧各最多 15 个 token 的加权留存率。权重随距离线性递减，两端只计入实际存在的位置。
+
+右图用线性时间轴展示首周，每个小刻度为 6 小时。每个标记都是一个实际测试时距的平均重学节省率。圆点来自艾宾浩斯（1885），首周有六个时距，最晚测到第 6 天。菱形来自 Finkenbinder（1913），在半小时至 72 小时之间测了十一个时距。两项实验的学习条件不同，各自的连线到图中最后一个实测点为止。Finkenbinder 的原表报告平均忘却百分比，用 100% 减去该值即可换算为节省率。[图中数据（CSV）](assets/relearning-savings.csv) · [Finkenbinder 原论文](https://doi.org/10.2307/1413271) · [Pyle 汇录的数据，表 17](https://upload.wikimedia.org/wikipedia/commons/5/52/The_psychology_of_learning%3B_an_advance_text_in_educational_psychology_%28IA_psycholgyoflear00pyle%29.pdf#page=146)
 
 **用什么计量遗忘？** 默认时钟计算模型新生成的输出 token。空闲一晚，时钟停在原处。连续运行多个工具的繁忙一轮，可以跨过多个衰减步。优先使用模型服务报告的输出用量，缺失时估算生成内容。用户输入、历史重放和召回结果都不推进这个时钟。也可以选择按实际经过的小时衰减。
 
