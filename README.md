@@ -1,6 +1,6 @@
 ﻿# Throughline · 一线相续
 
-Throughlin is a local, persistent memory engine for conversational agents. Text fades in segments over time instead of requiring the entire conversation log to be replayed. Segment survival is deterministic for a fixed history and clock. A busy memory can decay faster; no model calls are needed for decay.
+Throughline is a local, persistent memory engine for conversational agents. Text fades in segments over time instead of requiring the entire conversation log to be replayed. Segment survival is deterministic for a fixed history and clock. A busy memory can decay faster; no model calls are needed for decay.
 
 This release is the **standalone state engine**, not an installable OpenClaw plugin. Call it from your own ingestion and retrieval code. Prompt assembly, scheduling, and cross-channel authorization are outside its scope.
 
