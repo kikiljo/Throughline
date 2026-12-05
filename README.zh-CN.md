@@ -1,6 +1,6 @@
 # 一线相续 · 中文指南
 
-[项目简介](README.md) · [English](README.en.md)
+[English](README.en.md) · [项目简介](README.md)
 
 ## 安装与启用
 
