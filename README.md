@@ -1,8 +1,19 @@
 # Throughline · 一线相续
 
-让长时间工作的智能体在有限的上下文窗口里接着想、接着做。OpenClaw 自动压缩旧对话时，摘要可能记下「选了方案 B」，却遗漏「为什么放弃 A」。Throughline 让旧对话逐渐淡去。当一点残存的线索让模型重新说出那段理由，这句话就随正常回复追加到对话末尾，从这一刻重新开始遗忘。工作中反复用到的想法，就这样一直留在近处。
+让智能体在有限的上下文窗口里持续工作。OpenClaw 压缩旧对话时，摘要可能记下「选了 B」，却遗漏「为什么放弃 A」。Throughline 随新输出逐步淡化旧对话。某条线索让模型再次说出那段理由时，它就随正常回复回到上下文末尾。
 
-Keep a long-running agent’s train of thought within a finite context window. When OpenClaw compacts a conversation, a summary may keep “we chose B” and lose the reason for ruling out A. Throughline lets old exchanges fade into cues. If a cue helps the model voice the rationale again, that ordinary reply joins the tail of the conversation and starts aging from there. An idea that keeps coming up in the work stays close at hand.
+Keep an agent working within a finite context window. When OpenClaw compacts a conversation, a summary may keep “we chose B” and lose the reason for ruling out A. Throughline lets older exchanges fade as new output arrives. If a surviving cue brings the reason to mind, the agent’s ordinary reply carries it back to the end of the context.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/context-window.png">
+  <img src="assets/context-window.gif" alt="一条按生成顺序排列的 token 带，左端零星，中段疏密相间，右端密集。累计生成 120 个 token，后半程的历史占用在 50–58 / 60 之间波动。 A strip of 120 tokens in generation order, sparse on the left, patchy in the middle and dense on the right. In the later stages, 50–58 tokens remain in a history budget of 60.">
+</picture>
+
+每格代表一个 token。新输出从右侧追加，旧片段在原位淡出。示意动画生成到 120 个 token 时，最早的 40 个还剩 5 个，中间的 40 个还剩 14 个，最近的 40 个保留了 36 个。早期只剩零星线索，中段仍能看到一些相连的片段。后半程每次带入 50–58 个 token，示意预算为 60 个。
+
+Each cell represents one token. New output arrives on the right as older fragments fade in place. At 120 generated tokens, 5 of the earliest 40 survive, alongside 14 of the middle 40 and 36 of the latest 40. The early stretch holds scattered cues, and the middle still contains short runs of adjacent tokens. In the later stages, each request carries 50–58 tokens within the illustrative history budget of 60.
+
+[打开动图 · Open animation](assets/context-window.gif) · [查看静态图 · View still](assets/context-window.png)
 
 ## 安装与启用 · Install and enable
 
@@ -64,25 +75,6 @@ Throughline partitions memory by the exact session key and `sessionId`. When a r
 
 ## 回想怎样接上当前任务 · How recall rejoins the conversation
 
-```mermaid
-flowchart TD
-    accTitle: 自然回想与可选的查找 / Natural recollection and optional lookup
-    accDescr: 旧片段勾起回想，模型在回复中重述，新的表达进入最近历史。 A fading cue can evoke a new formulation in the ordinary reply, which then becomes recent history.
-    A["对话留下的片段<br/>A fading conversation fragment"] --> B["模型从线索想起旧事<br/>A cue brings an idea to mind"]
-    B --> C["在正常回复中重新说出<br/>Voice it in the ordinary reply"]
-    C --> D["新表达追加到上下文末尾<br/>New wording enters recent history"]
-    D --> A
-    B -.-> E["需要查找时可用 throughline_recall<br/>Optional lookup by a remembered word"]
-    E --> F["命中片段随工具结果返回<br/>Matching fragments return as a tool result"]
-    F --> C
-    classDef stored fill:#e1f2ed,stroke:#286758,color:#163d33
-    classDef turn fill:#eef0fb,stroke:#555389,color:#302e5b
-    classDef recall fill:#fff0d4,stroke:#986624,color:#553a10
-    class A,D stored
-    class B,C turn
-    class E,F recall
-```
-
 **为什么一点线索就有用？** 艾宾浩斯用「再学同样材料省下的时间」衡量记忆。即使一时背不出，过去学过仍可能让下一次学得更快。Throughline 借用了这个思路。上文可能只剩「E17 … 分批」，模型在回答时自然想起「上次要分阶段上线」，换个说法写出来也算一次新的表达。OpenClaw 照常追加回复，Throughline 在轮次提交时收下可见文字。原片段继续按自己的节奏淡去。
 
 **Why can a small cue help?** Ebbinghaus measured memory by the time saved when relearning material. Something you cannot fully recite can still be easier to learn again. Throughline borrows that idea. Seeing “E17 … staged” might prompt the model to write “we wanted to roll it out in phases.” Even a paraphrase is a fresh mention. OpenClaw appends the reply as usual, and Throughline keeps its visible text when the turn commits. The older fragment continues to age. [Murre & Dros, *Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120644)
@@ -111,24 +103,6 @@ Natural recollection happens during ordinary generation, with no extra model or 
 With the defaults, the base half-life of a memory that has never been explicitly looked up is 32,768 newly generated tokens (4,096 × 8). A half-life describes segment survival probability. An individual word can disappear sooner.
 
 ## 何时能避开自动压缩 · When can a session avoid auto-compaction?
-
-```mermaid
-flowchart TD
-    accTitle: 一次模型调用的历史预算 / History budget for one model call
-    accDescr: 保住当前一轮，在余量内选择历史，超限交给宿主。 The active turn is preserved, history uses the remaining space, and overflow goes to the host.
-    A["宿主给出的 token 预算<br/>Host token budget"] --> B["只分配部分预算给历史<br/>Set aside headroom"]
-    B --> C["保留当前请求及工具调用链<br/>Keep the active request and tool chain"]
-    C --> D["依余额保留近轮原文和旧片段<br/>Fit recent turns and older fragments"]
-    D --> E["提交本次上下文<br/>Send this call’s context"]
-    C -.-> F["当前一轮单独超限<br/>Active turn alone exceeds the budget"]
-    F --> G["交由宿主恢复<br/>Host overflow recovery"]
-    classDef budget fill:#e1f2ed,stroke:#286758,color:#163d33
-    classDef call fill:#eef0fb,stroke:#555389,color:#302e5b
-    classDef overflow fill:#fff0d4,stroke:#986624,color:#553a10
-    class A,B budget
-    class C,D,E call
-    class F,G overflow
-```
 
 以下预算适用于实际采用引擎组装结果的运行方式，例如 OpenClaw 内嵌运行时。自己管理历史的外部 CLI 有各自的窗口策略。历史的目标预算是 `historyBudget`。若宿主提供预算，再取其 75% 与配置上限中的较小值。当前请求和相连的工具调用要完整保留，即使单轮已超出目标。空间足够时，最近四轮保留原文，更早的对话只取当前分支仍存的片段。读取历史本身不会刷新片段。
 
