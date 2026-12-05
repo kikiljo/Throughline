@@ -2,10 +2,13 @@
 !/.gitignore
 !/LICENSE
 !/README.md
+!/README.zh-CN.md
+!/README.en.md
 !/assets/
 /assets/*
 !/assets/context-window.gif
 !/assets/context-window.png
+!/assets/forgetting-comparison.png
 !/package.json
 !/openclaw.plugin.json
 !/index.mjs

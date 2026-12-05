@@ -1,0 +1,104 @@
+# Throughline user guide
+
+[Project overview](README.md) · [简体中文](README.zh-CN.md)
+
+## Install and enable
+
+The plugin requires OpenClaw 2026.11.10 or later and Node.js 24.16+ (24.x) or 26.1+. If you have the packaged archive, run the following command in its directory. It accepts the local source and the plugin’s declared recall tool capability.
+
+```shell
+openclaw plugins install --force --accept-capabilities ./throughline-0.1.0.tgz
+```
+
+To install from a source checkout, run these commands in the directory containing `openclaw.plugin.json` and keep it in place.
+
+```shell
+node --test
+openclaw plugins install --link --force --accept-capabilities .
+```
+
+Merge these settings into your existing `openclaw.json`. Replace the example with the **exact session key** of a private conversation you want to enable. The list starts empty. If you use `plugins.allow`, add `throughline` to that list as well.
+
+```json
+{
+  "plugins": {
+    "slots": { "contextEngine": "throughline" },
+    "entries": {
+      "throughline": {
+        "enabled": true,
+        "config": { "privateSessions": ["agent:main:example:direct:123"] }
+      }
+    }
+  }
+}
+```
+
+```shell
+openclaw gateway restart
+openclaw plugins inspect throughline --runtime --json
+```
+
+Local linked installation and runtime loading were verified in an isolated OpenClaw 2026.12.3 profile. Seven consecutive turns against a local simulated model produced exactly seven model requests and zero recall tool calls. Requests six and seven contained both earlier excerpts and the previous ordinary reply. This exercise checks what reaches the model. Accurate reconstruction from those cues still needs evaluation with the chosen model and workload.
+
+In an enabled private conversation, send a phrase such as “E17 is the staged rollout.” On the next turn, ask the model to look up `E17` with `throughline_recall`. For this optional tool, OpenClaw must provide a memory audience, and the tool policy must allow the call. The 2026.12.3 embedded runtime requires a selected native memory plugin with `providerRuntime` and a session whose chat type the host can verify. Automatic forgetting and context assembly work with the default `memory-core` configuration. Unlisted sessions use the history supplied by the host. [OpenClaw memory audiences](https://docs.openclaw.ai/plugins/sdk-overview/memory-and-context)
+
+In a separate integration check, OpenClaw supplied a memory audience for a synthetic direct conversation. The simulated model called `throughline_recall` once with `Cedar`, and its next request contained the matching historical fragment.
+
+Throughline partitions memory by the exact session key and `sessionId`. When a reset preserves both, explicit recall can still find older fragments. Automatic assembly uses only history visible in the host’s current prefix. A new `sessionId` starts a separate store. [OpenClaw session identity and reset events](https://docs.openclaw.ai/reference/session-management-compaction/schema)
+
+## How recall rejoins the conversation
+
+![From newest to oldest, six groups of 20 tokens retain 20, 16, 9, 5, 3 and 2. Ebbinghaus measured relearning savings of 58.2% after about 20 minutes and 21.1% after 31 days.](assets/forgetting-comparison.png)
+
+Read both panels from recent to older. The left counts surviving tokens in the illustrative final frame, ordered by how much output followed them. The right plots elapsed time since learning on a logarithmic axis. Both show a trace of earlier experience. Ebbinghaus’s 21.1% savings after 31 days means that relearning the same syllables saved 21.1% of the original learning time. [Ebbinghaus’s original experiment, Chapter VII](https://psychclassics.yorku.ca/Ebbinghaus/memory7.htm)
+
+**Why can a small cue help?** Ebbinghaus measured memory by the time saved when relearning material. Something you cannot fully recite can still be easier to learn again. Throughline borrows that idea. Seeing “E17 … staged” might prompt the model to write “we wanted to roll it out in phases.” Even a paraphrase is a fresh mention. OpenClaw appends the reply as usual, and Throughline keeps its visible text when the turn commits. The older fragment continues to age. [Murre & Dros, *Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120644)
+
+Natural recollection happens during ordinary generation, with no extra model or tool call. For a deliberate lookup, the model can also pass a remembered word to `throughline_recall`. Matching source fragments return at the conversation tail as a tool result, and their future decay slows.
+
+**What advances forgetting?** The default clock counts newly generated model output tokens. An idle night leaves it still. A busy turn with several tool calls can cross several decay steps. The engine uses provider-reported output usage when available and estimates from generated content otherwise. User input, replayed history, and recalled tool results add no ticks. Elapsed hours are also available as a clock.
+
+Settings under `plugins.entries.throughline.config`
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `clock` | `"tokens"` | Use `tokens` for generated output or `time` for elapsed hours. |
+| `tokenInterval` | `4096` | New output tokens per decay step in token mode. |
+| `halfLife` | `8` | Base half-life in decay steps. |
+| `historyBudget` | `16384` | Target ceiling for assembled history, in estimated tokens. |
+| `maxEntries` | `256` | Maximum hot entries retained per session. |
+| `maxStateBytes` | `1048576` | Byte limit for the working-memory snapshot. |
+
+With the defaults, the base half-life of a memory that has never been explicitly looked up is 32,768 newly generated tokens (4,096 × 8). A half-life describes segment survival probability. An individual word can disappear sooner.
+
+## When can a session avoid auto-compaction?
+
+These budgets apply to runtimes that send the engine’s assembled messages, including OpenClaw’s embedded runtime. External CLIs that own their transcripts apply their own window policies. Assembly targets the smaller of `historyBudget` and 75% of the host budget when one is supplied. It keeps the active request and its tool chain intact, even if that turn exceeds the target. Space permitting, it keeps the last four turns verbatim and draws older excerpts from surviving fragments on the current branch. Reading the assembled history alone leaves a fragment’s age unchanged. [OpenClaw runtime capabilities](https://docs.openclaw.ai/concepts/context-engine)
+
+**Zero automatic compactions is a conditional, measurable goal.** Decay controls how many old cues remain available. The actual request size determines whether it reaches the host’s threshold. If instructions, tool definitions, active work, retained history and reply headroom fit on every call, session length alone need never force compaction. One oversized tool result, a difference in token accounting, or a runtime’s own compaction policy can break that condition.
+
+To evaluate a model configuration, run a representative long task in one session. Compare the compaction count in `/status` before and after, and check whether the agent can recover an early decision’s rationale. Record the model, window size, largest tool result and workload so another run can reproduce the observation. [OpenClaw compaction](https://docs.openclaw.ai/concepts/compaction)
+
+## Give durable memories a source
+
+Suppose the team decides “E17 goes to staging only, pending sign-off for production.” Have your existing note-taking workflow record the decision and its source. Many turns later, “E17 … production” may be all the hot memory retains. That cue can lead the agent back to the note for the full condition. Details filled in by the model remain inferences, especially when a qualifier, a negation, or a name has faded.
+
+Working fragments live in per-session SQLite storage under the local OpenClaw state directory. The files contain plaintext. Each committed turn also leaves a SHA-256 receipt to prevent reprocessing. Receipts grow with the number of turns and are stored outside the snapshot limit.
+
+## Standalone state engine
+
+Existing integrations can continue importing `state.mjs`. Create a dedicated directory, put `{"private_sessions":["demo:local"],"forget_scale":1.25}` in its `control.json`, and call the functions below. This engine keeps its hourly v1 state format.
+
+| API | Purpose |
+| --- | --- |
+| `seedState(dir, entries)` | Initialize once with admitted entries. |
+| `advanceState(dir, entries)` | Ingest new entries and persist decay. |
+| `previewState(dir)` | Preview surviving text without writing. |
+
+Each entry has an `id`, ISO timestamp `ts`, `session`, `role` (`user` or `assistant`), and `text`. Use one writer per state directory. State files contain plaintext conversation fragments and belong in a private directory. Checksums detect file corruption. Use a separate secure-erasure process if you need one.
+
+## Host and license
+
+Throughline is a context engine plugin for OpenClaw and uses its plugin SDK. [OpenClaw project](https://github.com/openclaw/openclaw) · [Context engine SDK](https://docs.openclaw.ai/concepts/context-engine)
+
+Throughline is distributed under the [MIT License](LICENSE).
