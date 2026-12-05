@@ -10,7 +10,7 @@ Throughline is an OpenClaw context engine designed to let an agent work continuo
 
 Even when a few words are missing from an old exchange, the surviving cues and the task at hand can help the model piece together what was meant. When it restates an earlier decision or the reasoning behind it, OpenClaw appends that explanation along with the rest of the reply, where it starts fresh. The next turn can build on it. In this respect the agent’s working memory behaves a little like ours. Details it keeps referring to stay fresh, while those it seldom mentions gradually fade.
 
-我们认为，这种方法可以直接用于长期运行的 AI 个人助手。助手在长对话中得以减少甚至去除突然短片的时刻，用户也能减少从头交代来龙去脉的负担，从而显著改善对话体验。这种优化的代价是旧片段淡去时会改写提示前缀，可能提高缓存未命中率。但这类损失是可控的，因为可以按照一定密度离散化持续遗忘的频率。通过设定每生成多少个 token 才集中执行一次遗忘，可以控制这类前缀缓存未命中的频率。
+我们认为，这种方法可以直接用于长期运行的 AI 个人助手。助手在长对话中得以减少甚至去除突然”断片“的时刻，用户也能减少从头交代来龙去脉的负担，从而显著改善对话体验。这种优化的代价是旧片段淡去时会改写提示前缀，可能提高缓存未命中率。但这类损失是可控的，因为可以按照一定密度离散化持续遗忘的频率。通过设定每生成多少个 token 才集中执行一次遗忘，可以控制这类前缀缓存未命中的频率。
 
 We think this approach can be applied directly to long-running personal AI assistants. When an assistant loses the thread less often, users spend less time explaining what they have already decided. That continuity could make a substantial difference in everyday use. The trade-off is that fading fragments change the prompt prefix and can cause more cache misses. Setting how many output tokens accumulate between decay steps controls how often decay changes the prefix.
 
