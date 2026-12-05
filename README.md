@@ -3,9 +3,11 @@
 **[中文使用指南](README.zh-CN.md) · [English guide](README.en.md)**
 
 Throughline 是一个为长期任务设计的 OpenClaw 上下文引擎，目标是让智能体在理想情况下持续工作，全程不触发自动压缩，保持用户自然对话和智能体记忆上下文的连贯性。引擎要求遗忘速率与实际负载匹配，每轮请求都能在压缩阈值以内为回复留足空间。
+
 Throughline 的设计思路可以轻松移植到其他需要长期运行的智能体以及对话系统中。
 
 Throughline is an OpenClaw context engine designed to let an agent work continuously, ideally without ever triggering automatic compaction, so the user can pick up where they left off. This requires tuning decay to the workload and keeping each request, including room for the reply, below the compaction threshold.
+
 The design philosophy of Throughline can be easily adapted to other long-running agents and dialogue systems.
 
 一段旧对话即使缺失部分token，先进的模型仍可能凭剩下的线索和手头的任务补出原意。模型针对不完整信息的回引会自然输出模型尝试补全的信息或理由，由于回复自动追加到上下文末尾，该补全信息因此可以继续以高记忆程度存在于上下文缓存中。模型的工作记忆因此可以类比人的记忆。反复提起的信息容易记住，久未用到的细节则逐渐淡去。
