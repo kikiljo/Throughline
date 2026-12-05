@@ -27,7 +27,9 @@ We think this approach can be applied directly to long-running personal AI assis
 
 Ebbinghaus found that he could relearn a series of syllables in less time than it took him to learn them the first time. Throughline borrows the intuition that even an incomplete trace can help later. For work still in progress, it gives recent turns priority so the agent can use the exact terms it just agreed to. [Original experiment, Chapter VII](https://psychclassics.yorku.ca/Ebbinghaus/memory7.htm)
 
-![左图显示从新到旧 120 个位置的局部 token 留存率。右图显示前 7 天的重学节省率，实心点为六次观测，空心点为每 6 小时的插值。 The left panel shows local token retention across 120 positions, newest to oldest. The right shows relearning savings over the first 7 days, with six observations shown as filled dots and 6-hour interpolated values as open circles.](assets/forgetting-comparison.png)
+![左图显示从新到旧 120 个位置的局部 token 留存率。右图中，圆点是艾宾浩斯在首周六个时距的平均重学节省率，菱形是 Finkenbinder 在前三天十一个时距的均值。 The left panel shows local token retention across 120 positions, newest to oldest. On the right, circles show Ebbinghaus’s mean relearning savings at six delays in the first week. Diamonds show Finkenbinder’s means at eleven delays in the first three days.](assets/forgetting-comparison.png)
+
+[图中数据 · Chart data (CSV)](assets/relearning-savings.csv) · [Finkenbinder 的实验 · Finkenbinder’s experiment (1913)](https://doi.org/10.2307/1413271)
 
 ---
 
