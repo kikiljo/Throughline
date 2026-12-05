@@ -1,0 +1,14 @@
+{
+  "name": "throughline",
+  "version": "0.1.0",
+  "description": "Continuous working memory for OpenClaw agents · 为 OpenClaw 智能体延续工作记忆",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=24.16.0 <25 || >=26.1.0" },
+  "scripts": { "test": "node --test" },
+  "files": ["openclaw.plugin.json", "index.mjs", "assembly.mjs", "working-memory.mjs", "state.mjs", "README.md", "LICENSE"],
+  "openclaw": {
+    "extensions": ["./index.mjs"],
+    "compat": { "pluginApi": ">=2026.11.10", "minGatewayVersion": "2026.11.10" }
+  }
+}
