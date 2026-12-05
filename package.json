@@ -6,7 +6,7 @@
   "type": "module",
   "engines": { "node": ">=24.16.0 <25 || >=26.1.0" },
   "scripts": { "test": "node --test" },
-  "files": ["openclaw.plugin.json", "index.mjs", "assembly.mjs", "working-memory.mjs", "state.mjs", "assets/context-window.gif", "assets/context-window.png", "README.md", "LICENSE"],
+  "files": ["openclaw.plugin.json", "index.mjs", "assembly.mjs", "working-memory.mjs", "state.mjs", "assets/context-window.gif", "assets/context-window.png", "assets/forgetting-comparison.png", "README.md", "README.zh-CN.md", "README.en.md", "LICENSE"],
   "openclaw": {
     "extensions": ["./index.mjs"],
     "compat": { "pluginApi": ">=2026.11.10", "minGatewayVersion": "2026.11.10" }
